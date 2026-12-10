@@ -5,8 +5,10 @@ from collections import deque
 def shortest_path(grid, width, size):
     start = grid.find(b"S")
     end = grid.find(b"E")
-    distance = [-1] * size
-    distance[start] = 0
+    # Walls are 1, unvisited open cells are 0, and visited cells hold
+    # distance + 2. This removes the grid lookup from every neighbor check.
+    distance = list(grid.translate(bytes.maketrans(b".SE#", b"\x00\x00\x00\x01")))
+    distance[start] = 2
     queue = deque([start])
     pop = queue.popleft
     push = queue.append
@@ -15,27 +17,27 @@ def shortest_path(grid, width, size):
     while queue:
         cell = pop()
         if cell == end:
-            return distance[cell]
+            return distance[cell] - 2
         steps = distance[cell] + 1
 
         neighbor = cell - width
-        if cell >= width and distance[neighbor] < 0 and grid[neighbor] != 35:
+        if cell >= width and distance[neighbor] == 0:
             distance[neighbor] = steps
             push(neighbor)
 
         neighbor = cell + width
-        if cell < last_row and distance[neighbor] < 0 and grid[neighbor] != 35:
+        if cell < last_row and distance[neighbor] == 0:
             distance[neighbor] = steps
             push(neighbor)
 
         column = cell % width
         neighbor = cell - 1
-        if column and distance[neighbor] < 0 and grid[neighbor] != 35:
+        if column and distance[neighbor] == 0:
             distance[neighbor] = steps
             push(neighbor)
 
         neighbor = cell + 1
-        if column < width - 1 and distance[neighbor] < 0 and grid[neighbor] != 35:
+        if column < width - 1 and distance[neighbor] == 0:
             distance[neighbor] = steps
             push(neighbor)
 
